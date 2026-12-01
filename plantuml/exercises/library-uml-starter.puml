@@ -19,6 +19,8 @@ hide empty members
 '   Interface <|.. Class    ' realization:    Class implements Interface
 ' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
 '  is the convention used in these notes.)
+'
+' DRAFT: one reasonable answer, with the reasoning in library-design-answers.md.
 
 abstract class Item {
   - title : String
@@ -27,19 +29,51 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Books and DVDs differ only in their loan period, so they are not separate
+' classes: a LoanableItem with a loanPeriodDays value covers both.
+class LoanableItem {
+  - loanPeriodDays : int
+  - holds : Queue<Hold>
+  + isOnLoan() : boolean
+  + borrow(member : Member) : Loan
+  + returnItem() : void
+  + addHold(hold : Hold) : void
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Reference-only items have no borrowing operations at all, so they are a
+' separate subclass instead of an interface that some items implement.
+class ReferenceItem
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Member {
+  - memberNumber : String
+  - lateFees : double
+  + login(memberNumber : String) : boolean
+  + placeHold(item : LoanableItem) : Hold
+  + clearLateFee() : void
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class Librarian {
+  + addItem(item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
 
-' TODO: add the arrows between all of your types.
+class Hold {
+  - placedOn : Date
+}
+
+class Loan {
+  - dueDate : Date
+}
+
+Item <|-- LoanableItem
+Item <|-- ReferenceItem
+
+Member "1" -- "0..*" Hold : places
+LoanableItem "1" -- "0..*" Hold : waitlist for
+LoanableItem "1" -- "0..1" Loan : currently on
+Loan "0..*" -- "1" Member : borrowed by
+
+Librarian ..> Item : adds
+Librarian ..> Member : waives fees for
 
 @enduml
